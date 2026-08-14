@@ -165,6 +165,9 @@ PacketOrderI:
     # Включить, если игроки помечаются из-за использования модов анимации 1.7
     exempt-placing-while-digging: false
 
+ClickSpeedLimiter:
+    max-cps: 20
+
 Reach:
     # На сколько мы должны расширить хитбоксы? 0.0005 должно определять 3.0005+ дополнительное достижение
     #
@@ -235,4 +238,4 @@ max-ping-firework-boost: 1000
 update-permission-ticks: -1
 
 config-flavor: V2
-config-version: 11
+config-version: 12
