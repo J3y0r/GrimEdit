@@ -5,6 +5,7 @@ import ac.grim.grimac.api.AbstractCheck;
 import ac.grim.grimac.checks.Check;
 import ac.grim.grimac.checks.impl.aim.AimDuplicateLook;
 import ac.grim.grimac.checks.impl.aim.AimModulo360;
+import ac.grim.grimac.checks.impl.aim.AimStep;
 import ac.grim.grimac.checks.impl.aim.processor.AimProcessor;
 import ac.grim.grimac.checks.impl.badpackets.*;
 import ac.grim.grimac.checks.impl.breaking.*;
@@ -12,7 +13,7 @@ import ac.grim.grimac.checks.impl.chat.ChatA;
 import ac.grim.grimac.checks.impl.chat.ChatB;
 import ac.grim.grimac.checks.impl.chat.ChatC;
 import ac.grim.grimac.checks.impl.chat.ChatD;
-import ac.grim.grimac.checks.impl.click.ClickSpeedLimiter;
+import ac.grim.grimac.checks.impl.click.*;
 import ac.grim.grimac.checks.impl.combat.*;
 import ac.grim.grimac.checks.impl.crash.*;
 import ac.grim.grimac.checks.impl.elytra.*;
@@ -90,7 +91,14 @@ public class CheckManager {
                 .put(ChatB.class, new ChatB(player))
                 .put(ChatC.class, new ChatC(player))
                 .put(ChatD.class, new ChatD(player))
-                .put(ClickSpeedLimiter.class, new ClickSpeedLimiter(player))
+                .put(AutoClickerProcessor.class, new AutoClickerProcessor(player))
+                .put(AutoClickerA.class, new AutoClickerA(player))
+                .put(AutoClickerB.class, new AutoClickerB(player))
+                .put(AutoClickerC.class, new AutoClickerC(player))
+                .put(AutoClickerD.class, new AutoClickerD(player))
+                .put(AutoClickerE.class, new AutoClickerE(player))
+                .put(AutoClickerF.class, new AutoClickerF(player))
+                .put(AutoClickerG.class, new AutoClickerG(player))
                 .put(BadPacketsA.class, new BadPacketsA(player))
                 .put(BadPacketsC.class, new BadPacketsC(player))
                 .put(BadPacketsF.class, new BadPacketsF(player))
@@ -155,6 +163,7 @@ public class CheckManager {
                 .put(AimProcessor.class, new AimProcessor(player))
                 .put(AimModulo360.class, new AimModulo360(player))
                 .put(AimDuplicateLook.class, new AimDuplicateLook(player))
+                .put(AimStep.class, new AimStep(player))
                 .put(VehiclePredictionRunner.class, new VehiclePredictionRunner(player))
 
                 .put(NegativeTimer.class, new NegativeTimer(player))

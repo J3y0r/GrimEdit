@@ -23,8 +23,8 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
  * Algorithm adapted from Intave's ClickSpeedLimiter with written permission from Intave.
  * Source: https://github.com/intave/intave/blob/master/src/main/java/de/jpx3/intave/check/combat/ClickSpeedLimiter.java
  */
-@CheckData(name = "ClickSpeedLimiter", alternativeName = "Autoclicker", stableKey = "grim.click.speed_limiter", description = "Attacked too quickly")
-public final class ClickSpeedLimiter extends Check implements PacketReceiveListener {
+@CheckData(name = "AutoClickerA", alternativeName = "Autoclicker", configName = "AutoClickerA", stableKey = "grim.click.speed_limiter", description = "Attacked too quickly")
+public final class AutoClickerA extends Check implements PacketReceiveListener {
     private static final Verbose V = Verbose.of("cps={uint}");
 
     private static final int MIN_CPS = 8;
@@ -37,7 +37,7 @@ public final class ClickSpeedLimiter extends Check implements PacketReceiveListe
     private int maxCPS;
     private long lastFlag;
 
-    public ClickSpeedLimiter(final GrimPlayer player) {
+    public AutoClickerA(final GrimPlayer player) {
         super(player);
     }
 

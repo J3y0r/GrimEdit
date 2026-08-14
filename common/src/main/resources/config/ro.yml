@@ -164,7 +164,7 @@ PacketOrderI:
     # activează dacă jucătorii sunt marcați folosind moduri de animații 1.7
     exempt-placing-while-digging: false
 
-ClickSpeedLimiter:
+AutoClickerA:
     max-cps: 20
 
 Reach:
@@ -242,4 +242,4 @@ max-ping-firework-boost: 1000
 update-permission-ticks: -1
 
 config-flavor: V2
-config-version: 12
+config-version: 13

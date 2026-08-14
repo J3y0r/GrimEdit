@@ -164,7 +164,7 @@ PacketOrderI:
     # enable if players are getting flagged for using 1.7 animations mods
     exempt-placing-while-digging: false
 
-ClickSpeedLimiter:
+AutoClickerA:
     max-cps: 20
 
 Reach:
@@ -239,4 +239,4 @@ update-permission-ticks: -1
 #   config-version: bumped on every breaking shape change. Old configs
 #                   auto-migrate up via the bundled updater on next start.
 config-flavor: V2
-config-version: 12
+config-version: 13

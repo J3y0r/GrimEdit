@@ -1,14 +1,14 @@
 package ac.grim.grimac.checks.impl.click;
 
-import ac.grim.grimac.checks.impl.click.ClickSpeedLimiter.ClickWindow;
-import ac.grim.grimac.checks.impl.click.ClickSpeedLimiter.MovementType;
+import ac.grim.grimac.checks.impl.click.AutoClickerA.ClickWindow;
+import ac.grim.grimac.checks.impl.click.AutoClickerA.MovementType;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ClickSpeedLimiterTest {
+class AutoClickerATest {
     @Test
     void legacyAttacksExpireAfterTheTwentyTickWindow() {
         ClickWindow window = new ClickWindow(0);
@@ -58,14 +58,14 @@ class ClickSpeedLimiterTest {
 
     @Test
     void blockWindowUsesAnExclusiveOneSecondBoundary() {
-        assertTrue(ClickSpeedLimiter.isWithinBlockWindow(1999, 1000));
-        assertFalse(ClickSpeedLimiter.isWithinBlockWindow(2000, 1000));
+        assertTrue(AutoClickerA.isWithinBlockWindow(1999, 1000));
+        assertFalse(AutoClickerA.isWithinBlockWindow(2000, 1000));
     }
 
     @Test
     void cpsIsClampedToTheSupportedRange() {
-        assertEquals(8, ClickSpeedLimiter.clampCps(0));
-        assertEquals(20, ClickSpeedLimiter.clampCps(20));
-        assertEquals(40, ClickSpeedLimiter.clampCps(100));
+        assertEquals(8, AutoClickerA.clampCps(0));
+        assertEquals(20, AutoClickerA.clampCps(20));
+        assertEquals(40, AutoClickerA.clampCps(100));
     }
 }
