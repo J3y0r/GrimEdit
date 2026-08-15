@@ -9,33 +9,42 @@ import ac.grim.grimac.player.GrimPlayer;
 import ac.grim.grimac.utils.anticheat.update.BlockPlace;
 import ac.grim.grimac.utils.anticheat.update.RotationUpdate;
 import ac.grim.grimac.utils.collisions.datatypes.SimpleCollisionBox;
-import ac.grim.grimac.utils.data.Pair;
 import ac.grim.grimac.utils.data.packetentity.PacketEntity;
 import ac.grim.grimac.utils.nmsutil.Ray;
 import ac.grim.grimac.utils.nmsutil.ReachUtils;
+import ac.grim.grimac.utils.nmsutil.WorldRayTrace;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.attribute.Attributes;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
-import com.github.retrooper.packetevents.protocol.world.BlockFace;
 import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
 
+/*
+ * Portions of the target-angle and visibility model are adapted from Intave's rotation heuristics
+ * with written permission from Intave. Copyright 2026 Intave. Modified for GrimAC on 2026-08-15.
+ * Licensed under the PolyForm Perimeter License 1.0.0; see LICENSE-INTAVE.
+ * Required Notice: Copyright Intave (http://intave.ac)
+ */
 public final class AimRotationProcessor extends Check implements PacketReceiveListener, RotationListener, BlockPlaceListener {
     private static final long TARGET_TIMEOUT_MILLIS = 1_000;
-    private static final double TARGET_MOVEMENT_THRESHOLD = 0.04;
+    private static final double TARGET_MOVEMENT_THRESHOLD = 0.05;
+    private static final double BLOCK_OCCLUSION_EPSILON = 1.0E-7;
 
     private int targetId = -1;
     private long lastAttack;
     private long lastSwing;
     private long lastBlockPlace;
     private int rotationPackets;
-    private int rotationsSinceTeleport;
+    private int ticksSinceTeleport;
     private boolean hasPreviousTargetCenter;
     private double previousTargetX;
     private double previousTargetY;
     private double previousTargetZ;
     private boolean previousLookingAtTarget;
+    private boolean hasPreviousLookingAtTarget;
+    private long lastTargetSwitch;
+    private double lastAttackReach;
     private TargetData target;
 
     public AimRotationProcessor(GrimPlayer player) {
@@ -47,6 +56,10 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
         if (player.packetStateData.lastPacketWasTeleport || player.packetStateData.lastPacketWasOnePointSeventeenDuplicate) {
             resetCombatState();
             return;
+        }
+
+        if (isTickPacket(event.getPacketType())) {
+            ticksSinceTeleport++;
         }
 
         if (event.getPacketType() == PacketType.Play.Client.ANIMATION) {
@@ -80,11 +93,10 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
         }
 
         rotationPackets++;
-        rotationsSinceTeleport++;
 
         PacketEntity entity = player.compensatedEntities.entityMap.get(targetId);
         if (entity == null || entity.isDead || !hasRecentAttack(TARGET_TIMEOUT_MILLIS)) {
-            target = null;
+            clearTargetData();
             return;
         }
 
@@ -98,16 +110,21 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
                         + (centerZ - previousTargetZ) * (centerZ - previousTargetZ)
         ) > TARGET_MOVEMENT_THRESHOLD;
 
-        TargetAngles angles = findNearestTargetAngles(box);
+        TargetAngles angles = findTargetAngles(box);
         boolean lookingAtTarget = isLookingAtTarget(box);
-        target = new TargetData(targetId, angles.yawError(), angles.pitchError(), moving, lookingAtTarget,
-                previousLookingAtTarget != lookingAtTarget);
+        double motionX = hasPreviousTargetCenter ? centerX - previousTargetX : 0;
+        double motionZ = hasPreviousTargetCenter ? centerZ - previousTargetZ : 0;
+        boolean lookChanged = hasPreviousLookingAtTarget && previousLookingAtTarget != lookingAtTarget;
+        target = new TargetData(targetId, angles.yawError(), angles.closestYawError(), angles.pitchError(),
+                angles.perfectYaw(), angles.closestPerfectYaw(), motionX, motionZ, moving, lookingAtTarget,
+                lookChanged);
 
         previousTargetX = centerX;
         previousTargetY = centerY;
         previousTargetZ = centerZ;
         hasPreviousTargetCenter = true;
         previousLookingAtTarget = lookingAtTarget;
+        hasPreviousLookingAtTarget = true;
     }
 
     public TargetData getTarget() {
@@ -127,22 +144,40 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
     }
 
     public boolean isReady() {
-        return rotationPackets > 12 && rotationsSinceTeleport > 8;
+        return rotationPackets > 10 && ticksSinceTeleport > 7;
+    }
+
+    public boolean isPastTeleport(int ticks) {
+        return ticksSinceTeleport > ticks;
+    }
+
+    public double getLastAttackReach() {
+        return lastAttackReach;
+    }
+
+    public boolean hasRecentlySwitchedTarget(long millis) {
+        return lastTargetSwitch != 0 && System.currentTimeMillis() - lastTargetSwitch <= millis;
     }
 
     private void recordAttack(int entityId) {
+        long now = System.currentTimeMillis();
         PacketEntity entity = player.compensatedEntities.entityMap.get(entityId);
         if (entity == null || entity.isDead) {
             return;
         }
 
         if (targetId != entityId) {
+            if (targetId != -1) {
+                lastTargetSwitch = now;
+            }
             hasPreviousTargetCenter = false;
             previousLookingAtTarget = false;
+            hasPreviousLookingAtTarget = false;
         }
 
         targetId = entityId;
-        lastAttack = System.currentTimeMillis();
+        lastAttack = now;
+        lastAttackReach = ReachUtils.getMinReachToBox(player, entity.getPossibleCollisionBoxes());
     }
 
     private boolean isExempt() {
@@ -155,35 +190,55 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
     }
 
     private void resetCombatState() {
-        rotationsSinceTeleport = 0;
+        ticksSinceTeleport = 0;
         targetId = -1;
         lastAttack = 0;
+        lastAttackReach = 0;
         hasPreviousTargetCenter = false;
         previousLookingAtTarget = false;
+        hasPreviousLookingAtTarget = false;
+        lastTargetSwitch = 0;
         target = null;
     }
 
-    private TargetAngles findNearestTargetAngles(SimpleCollisionBox box) {
+    private void clearTargetData() {
+        target = null;
+        hasPreviousTargetCenter = false;
+        previousLookingAtTarget = false;
+        hasPreviousLookingAtTarget = false;
+    }
+
+    private TargetAngles findTargetAngles(SimpleCollisionBox box) {
         double bestDistance = Double.MAX_VALUE;
-        TargetAngles best = new TargetAngles(Float.MAX_VALUE, Float.MAX_VALUE);
+        TargetAngles best = new TargetAngles(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE,
+                Float.MAX_VALUE, Float.MAX_VALUE);
+
+        double centerX = (box.minX + box.maxX) * 0.5;
+        double centerY = (box.minY + box.maxY) * 0.5;
+        double centerZ = (box.minZ + box.maxZ) * 0.5;
 
         for (double eyeHeight : player.getPossibleEyeHeights()) {
             double eyeX = player.x;
             double eyeY = player.y + eyeHeight;
             double eyeZ = player.z;
-            double targetX = AimRotationMath.clamp(eyeX, box.minX, box.maxX);
-            double targetY = AimRotationMath.clamp(eyeY, box.minY, box.maxY);
-            double targetZ = AimRotationMath.clamp(eyeZ, box.minZ, box.maxZ);
-            double x = targetX - eyeX;
-            double y = targetY - eyeY;
-            double z = targetZ - eyeZ;
-            double distance = x * x + y * y + z * z;
+            double centerDeltaX = centerX - eyeX;
+            double centerDeltaY = centerY - eyeY;
+            double centerDeltaZ = centerZ - eyeZ;
+            double centerDistance = centerDeltaX * centerDeltaX + centerDeltaY * centerDeltaY + centerDeltaZ * centerDeltaZ;
 
-            if (distance < bestDistance && distance > 1.0E-7) {
-                float yaw = AimRotationMath.yawTo(x, z);
-                float pitch = AimRotationMath.pitchTo(x, y, z);
-                best = new TargetAngles(AimRotationMath.yawDistance(player.yaw, yaw), Math.abs(player.pitch - pitch));
-                bestDistance = distance;
+            double closestX = AimRotationMath.clamp(eyeX, box.minX, box.maxX);
+            double closestZ = AimRotationMath.clamp(eyeZ, box.minZ, box.maxZ);
+            double closestDeltaX = closestX - eyeX;
+            double closestDeltaZ = closestZ - eyeZ;
+
+            if (centerDistance < bestDistance) {
+                float perfectYaw = AimRotationMath.yawTo(centerDeltaX, centerDeltaZ);
+                float closestPerfectYaw = AimRotationMath.yawTo(closestDeltaX, closestDeltaZ);
+                float pitch = AimRotationMath.pitchTo(centerDeltaX, centerDeltaY, centerDeltaZ);
+                best = new TargetAngles(AimRotationMath.yawDistance(player.yaw, perfectYaw),
+                        AimRotationMath.yawDistance(player.yaw, closestPerfectYaw), Math.abs(player.pitch - pitch),
+                        perfectYaw, closestPerfectYaw);
+                bestDistance = centerDistance;
             }
         }
 
@@ -195,8 +250,18 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
         for (double eyeHeight : player.getPossibleEyeHeights()) {
             Vector3d eye = new Vector3d(player.x, player.y + eyeHeight, player.z);
             Ray ray = new Ray(player, eye.getX(), eye.getY(), eye.getZ(), player.yaw, player.pitch);
-            Pair<Vector3d, BlockFace> intercept = ReachUtils.calculateIntercept(box, eye, ray.getPointAtDistance(range));
-            if (intercept.first() != null) {
+            Vector3d end = ray.getPointAtDistance(range);
+            double targetDistance;
+            if (ReachUtils.isVecInside(box, eye)) {
+                targetDistance = 0;
+            } else {
+                Vector3d intercept = ReachUtils.calculateIntercept(box, eye, end).first();
+                if (intercept == null) continue;
+                targetDistance = eye.distance(intercept);
+            }
+
+            double blockDistance = WorldRayTrace.getNearestBlockHitDistance(player, eye, end);
+            if (blockDistance > targetDistance + BLOCK_OCCLUSION_EPSILON) {
                 return true;
             }
         }
@@ -204,8 +269,10 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
         return false;
     }
 
-    public record TargetData(int entityId, float yawError, float pitchError, boolean moving,
-                             boolean lookingAtTarget, boolean lookChanged) {}
+    public record TargetData(int entityId, float yawError, float closestYawError, float pitchError,
+                             float perfectYaw, float closestPerfectYaw, double motionX, double motionZ,
+                             boolean moving, boolean lookingAtTarget, boolean lookChanged) {}
 
-    private record TargetAngles(float yawError, float pitchError) {}
+    private record TargetAngles(float yawError, float closestYawError, float pitchError,
+                                float perfectYaw, float closestPerfectYaw) {}
 }

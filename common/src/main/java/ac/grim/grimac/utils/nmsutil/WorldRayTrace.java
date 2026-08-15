@@ -24,6 +24,31 @@ import java.util.function.BiFunction;
 
 @UtilityClass
 public class WorldRayTrace {
+    public static double getNearestBlockHitDistance(GrimPlayer player, Vector3d start, Vector3d end) {
+        HitData hit = traverseBlocks(player, start, end, (block, position) -> {
+            CollisionBox data = HitboxData.getBlockHitbox(player, null, player.getClientVersion(), block, false,
+                    position.getX(), position.getY(), position.getZ());
+            List<SimpleCollisionBox> boxes = new ArrayList<>();
+            data.downCast(boxes);
+
+            double bestDistance = Double.MAX_VALUE;
+            Vector3dm bestHit = null;
+            for (SimpleCollisionBox box : boxes) {
+                Pair<Vector3d, BlockFace> intercept = ReachUtils.calculateIntercept(box, start, end);
+                if (intercept.first() == null) continue;
+
+                double distance = start.distance(intercept.first());
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    bestHit = Vector3dm.from(intercept.first());
+                }
+            }
+
+            return bestHit == null ? null : new HitData(position, bestHit, null, block);
+        });
+        return hit == null ? Double.MAX_VALUE : hit.blockHitLocation().distance(start.getX(), start.getY(), start.getZ());
+    }
+
     public static HitData getNearestBlockHitResult(GrimPlayer player, StateType heldItem, boolean sourcesHaveHitbox, boolean fluidPlacement, boolean itemUsePlacement) {
         Vector3d startingPos = new Vector3d(player.x, player.y + player.getEyeHeight(), player.z);
         Vector3dm startingVec = new Vector3dm(startingPos.getX(), startingPos.getY(), startingPos.getZ());

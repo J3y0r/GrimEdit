@@ -4,6 +4,12 @@ import ac.grim.grimac.utils.math.Location;
 
 import java.util.Collection;
 
+/*
+ * Portions adapted from Intave's rotation heuristics with written permission from Intave.
+ * Copyright 2026 Intave. Modified for GrimAC on 2026-08-15.
+ * Licensed under the PolyForm Perimeter License 1.0.0; see LICENSE-INTAVE.
+ * Required Notice: Copyright Intave (http://intave.ac)
+ */
 public final class AimRotationMath {
     private AimRotationMath() {}
 
@@ -36,27 +42,29 @@ public final class AimRotationMath {
     }
 
     public static boolean isSnap(double previous, double current, double next) {
-        return previous < 8 && current > 35 && next < 8;
+        return previous < 9 && current > 40 && next < 9;
     }
 
     public static boolean isModuloReset(float from, float to) {
-        return Math.abs(from) <= 360 && Math.abs(to) <= 360
-                && Math.abs(from) > 130 && Math.abs(to) > 130
-                && from * to < 0 && Math.abs(to - from) > 270;
+        return Math.abs(from) <= 360 && Math.abs(to) <= 360 && Math.abs(to - from) > 100;
     }
 
     public static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }
 
-    public static int updateExactSamples(int samples, float delta, float error) {
-        if (delta > 1.25F && error < 0.0001F) {
-            return samples + 1;
+    public static double rotationGcd(double previous, double current) {
+        double first = previous;
+        double second = current;
+        int countdown = 100;
+
+        while (second > 0 && first % second > Math.max(first, second) * 1.0E-3 && countdown-- >= 0) {
+            double remainder = first % second;
+            first = second;
+            second = remainder;
         }
-        return Math.max(0, samples - 1);
+
+        return second;
     }
 
-    public static int updateBalance(int balance, boolean suspicious) {
-        return suspicious ? balance + 1 : Math.max(0, balance - 1);
-    }
 }

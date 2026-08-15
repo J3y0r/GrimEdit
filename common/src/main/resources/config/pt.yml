@@ -170,6 +170,11 @@ PacketOrderI:
 AutoClickerA:
     max-cps: 20
 
+TriggerBot:
+    acquisition-window-ms: 150
+    sample-window: 24
+    flag-ratio: 0.65
+
 Reach:
     # Por quanto deve-se expandir as caixas de colisão? 0.0005 deve detectar 3.0005+ de alcance.
     #
@@ -248,4 +253,4 @@ max-ping-firework-boost: 1000
 update-permission-ticks: -1
 
 config-flavor: V2
-config-version: 13
+config-version: 14
