@@ -2,8 +2,9 @@ package ac.grim.grimac.checks.impl.click;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Objects;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -16,9 +17,10 @@ final class TriggerBotState {
     private static final double MIN_CONFIDENCE = 5.0;
 
     private final Deque<Result> results = new ArrayDeque<>();
+    private final Map<Integer, Object> legacyIdentities = new HashMap<>();
     private Acquisition acquisition;
-    private Integer currentTargetId;
-    private long sampleSequence;
+    private TargetRef currentTarget;
+    private long tickSequence;
     private long generation;
     private long lastFlagNanos = Long.MIN_VALUE;
     private double confidence;
@@ -37,21 +39,22 @@ final class TriggerBotState {
         reset();
     }
 
-    Completion sample(Integer targetId, long now) {
-        long sequence = ++sampleSequence;
-        if (!Objects.equals(currentTargetId, targetId)) {
+    Completion sample(Object target, long now) {
+        TargetRef targetRef = normalizeTarget(target);
+        long tick = ++tickSequence;
+        if (!sameTarget(currentTarget, targetRef)) {
             Completion completion = acquisition == null || acquisition.completed
                     ? null
                     : complete(acquisition, false, false, now - acquisition.nanoTime);
             acquisition = null;
-            currentTargetId = targetId;
-            if (targetId != null) {
-                acquisition = new Acquisition(targetId, now, sequence, ++generation);
+            currentTarget = targetRef;
+            if (targetRef != null) {
+                acquisition = new Acquisition(targetRef, now, tick, ++generation);
             }
             return completion;
         }
 
-        if (targetId == null || acquisition == null || acquisition.completed) {
+        if (targetRef == null || acquisition == null || acquisition.completed) {
             return null;
         }
 
@@ -61,21 +64,30 @@ final class TriggerBotState {
                 : null;
     }
 
-    Completion attack(int targetId, long now) {
+    Completion attack(Object target, long now) {
+        TargetRef targetRef = normalizeTarget(target);
         Acquisition active = acquisition;
-        if (active == null || active.completed || currentTargetId == null || targetId != currentTargetId) {
+        if (active == null || active.completed || currentTarget == null || !sameTarget(currentTarget, targetRef)) {
             return null;
         }
 
         long delayNanos = now - active.nanoTime;
-        long sequenceAge = sampleSequence - active.sampleSequence;
-        if (delayNanos < 0 || sequenceAge < 0) {
+        long tickAge = tickSequence - active.sampleTick;
+        if (delayNanos < 0 || tickAge < 0) {
             return null;
         }
 
         boolean quick = delayNanos <= acquisitionWindowNanos;
-        boolean instant = quick && delayNanos <= INSTANT_WINDOW_NANOS && sequenceAge <= 1;
+        boolean instant = quick && delayNanos <= INSTANT_WINDOW_NANOS && tickAge <= 1;
         return complete(active, instant, quick, delayNanos);
+    }
+
+    Completion sample(int entityId, Object identity, long now) {
+        return sample(new TargetRef(entityId, identity), now);
+    }
+
+    Completion attack(int entityId, Object identity, long now) {
+        return attack(new TargetRef(entityId, identity), now);
     }
 
     FlagSnapshot flagSnapshot(long now) {
@@ -108,20 +120,24 @@ final class TriggerBotState {
 
     void discardAcquisition() {
         acquisition = null;
-        currentTargetId = null;
+        currentTarget = null;
     }
 
     void reset() {
         discardAcquisition();
         results.clear();
         confidence = 0;
-        sampleSequence = 0;
+        tickSequence = 0;
         generation = 0;
         lastFlagNanos = Long.MIN_VALUE;
     }
 
     Integer currentTargetId() {
-        return currentTargetId;
+        return currentTarget == null ? null : currentTarget.entityId();
+    }
+
+    TargetRef currentTarget() {
+        return currentTarget;
     }
 
     int sampleCount() {
@@ -142,7 +158,7 @@ final class TriggerBotState {
             results.removeFirst();
         }
         confidence = clampConfidence(confidence + score);
-        return new Completion(active.targetId, Math.max(0, delayNanos), quick, instant);
+        return new Completion(active.entityRef.entityId(), Math.max(0, delayNanos), quick, instant);
     }
 
     private static double clampConfidence(double value) {
@@ -155,17 +171,31 @@ final class TriggerBotState {
 
     private record Result(long generation, boolean quick, boolean instant) {}
 
+    private TargetRef normalizeTarget(Object target) {
+        if (target == null) return null;
+        if (target instanceof TargetRef targetRef) return targetRef;
+        if (target instanceof Integer entityId) {
+            return new TargetRef(entityId, legacyIdentities.computeIfAbsent(entityId, ignored -> new Object()));
+        }
+        throw new IllegalArgumentException("Unsupported target reference: " + target.getClass());
+    }
+
+    private static boolean sameTarget(TargetRef first, TargetRef second) {
+        return first == second || first != null && second != null
+                && first.entityId() == second.entityId() && first.identity() == second.identity();
+    }
+
     private static final class Acquisition {
-        private final int targetId;
+        private final TargetRef entityRef;
         private final long nanoTime;
-        private final long sampleSequence;
+        private final long sampleTick;
         private final long generation;
         private boolean completed;
 
-        private Acquisition(int targetId, long nanoTime, long sampleSequence, long generation) {
-            this.targetId = targetId;
+        private Acquisition(TargetRef entityRef, long nanoTime, long sampleTick, long generation) {
+            this.entityRef = entityRef;
             this.nanoTime = nanoTime;
-            this.sampleSequence = sampleSequence;
+            this.sampleTick = sampleTick;
             this.generation = generation;
         }
     }

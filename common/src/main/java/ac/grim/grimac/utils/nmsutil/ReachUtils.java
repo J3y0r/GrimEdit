@@ -7,6 +7,7 @@ import ac.grim.grimac.utils.math.GrimMath;
 import ac.grim.grimac.utils.math.Vector3dm;
 import ac.grim.grimac.utils.math.VectorUtils;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import com.github.retrooper.packetevents.protocol.attribute.Attributes;
 import com.github.retrooper.packetevents.protocol.world.BlockFace;
 import com.github.retrooper.packetevents.util.Vector3d;
 import lombok.experimental.UtilityClass;
@@ -181,4 +182,38 @@ public class ReachUtils {
 
         return lowest;
     }
+
+    public static double getInteractionRange(@NotNull GrimPlayer player) {
+        return player.compensatedEntities.self.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
+    }
+
+    public static @NotNull ReachProfile applyReachModifiers(@NotNull GrimPlayer player,
+                                                             @NotNull SimpleCollisionBox targetBox,
+                                                             boolean hasAttackRange,
+                                                             float itemMaxReach,
+                                                             float itemHitboxMargin,
+                                                             double threshold,
+                                                             boolean giveMovementThreshold) {
+        double maxReach;
+        double hitboxMargin = threshold;
+
+        if (hasAttackRange) {
+            maxReach = itemMaxReach;
+            hitboxMargin += itemHitboxMargin;
+        } else {
+            maxReach = getInteractionRange(player);
+            if (player.getClientVersion().isOlderThan(ClientVersion.V_1_9)) {
+                hitboxMargin += 0.1f;
+            }
+        }
+
+        if (giveMovementThreshold || player.canSkipTicks()) {
+            hitboxMargin += player.getMovementThreshold();
+        }
+
+        targetBox.expand(hitboxMargin);
+        return new ReachProfile(targetBox, maxReach);
+    }
+
+    public record ReachProfile(@NotNull SimpleCollisionBox targetBox, double maxReach) {}
 }

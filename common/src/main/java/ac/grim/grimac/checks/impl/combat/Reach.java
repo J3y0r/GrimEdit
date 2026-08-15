@@ -31,7 +31,6 @@ import ac.grim.grimac.utils.viaversion.ViaVersionUtil;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
-import com.github.retrooper.packetevents.protocol.attribute.Attributes;
 import com.github.retrooper.packetevents.protocol.component.ComponentTypes;
 import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemAttackRange;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
@@ -220,7 +219,8 @@ public class Reach extends Check implements PacketReceiveListener {
         } else {
             SimpleCollisionBox targetBox = getTargetBox(reachEntity);
 
-            double maxReach = applyReachModifiers(targetBox, hasAttackRange, itemMaxReach, itemHitboxMargin, !player.packetStateData.didLastMovementIncludePosition);
+            double maxReach = ReachUtils.applyReachModifiers(player, targetBox, hasAttackRange, itemMaxReach,
+                    itemHitboxMargin, threshold, !player.packetStateData.didLastMovementIncludePosition).maxReach();
             return ReachUtils.getMinReachToBox(player, targetBox) > maxReach;
         }
     }
@@ -260,7 +260,8 @@ public class Reach extends Check implements PacketReceiveListener {
         SimpleCollisionBox targetBox = getTargetBox(reachEntity);
 
         double movementAllowance = attackRangeMovement == null ? 0 : getAttackRangeMovementAllowance(attackRangeMovement);
-        double maxReach = applyReachModifiers(targetBox, hasAttackRange, itemMaxReach, itemHitboxMargin, !player.packetStateData.didLastLastMovementIncludePosition) + movementAllowance;
+        double maxReach = ReachUtils.applyReachModifiers(player, targetBox, hasAttackRange, itemMaxReach,
+                itemHitboxMargin, threshold, !player.packetStateData.didLastLastMovementIncludePosition).maxReach() + movementAllowance;
         double minDistance = Double.MAX_VALUE;
 
         // https://bugs.mojang.com/browse/MC-67665
@@ -340,36 +341,6 @@ public class Reach extends Check implements PacketReceiveListener {
 
     private static final boolean ATTACK_RANGE_COMPONENT_EXISTS = PacketEvents.getAPI().getServerManager().getVersion().isNewerThanOrEquals(ServerVersion.V_1_21_11);
     private static final boolean USE_1_8_HITBOX_MARGIN = PacketEvents.getAPI().getServerManager().getVersion().isOlderThanOrEquals(ServerVersion.V_1_8_8);
-
-    private double applyReachModifiers(SimpleCollisionBox targetBox, boolean hasAttackRange, float itemMaxReach, float itemHitboxMargin, boolean giveMovementThreshold) {
-        double maxReach;
-        double hitboxMargin = threshold;
-
-        if (hasAttackRange) {
-            maxReach = itemMaxReach;
-            hitboxMargin += itemHitboxMargin;
-        } else {
-            maxReach = player.compensatedEntities.self.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
-            // 1.7 and 1.8 players get a bit of extra hitbox (this is why you should use 1.8 on cross version servers)
-            // Yes, this is vanilla and not uncertainty.  All reach checks have this or they are wrong.
-            if (player.getClientVersion().isOlderThan(ClientVersion.V_1_9)) {
-                hitboxMargin += 0.1f;
-            }
-        }
-
-        // This is better than adding to the reach, as 0.03 can cause a player to miss their target
-        // Adds some more than 0.03 uncertainty in some cases, but a good trade off for simplicity
-        //
-        // Just give the uncertainty on 1.9+ clients as we have no way of knowing whether they had 0.03 movement
-        // However, on 1.21.2+ we do know if they had 0.03 movement
-        if (giveMovementThreshold || player.canSkipTicks()) {
-            hitboxMargin += player.getMovementThreshold();
-        }
-
-        targetBox.expand(hitboxMargin);
-
-        return maxReach;
-    }
 
     @Override
     public void onReload(@NotNull ConfigManager config) {

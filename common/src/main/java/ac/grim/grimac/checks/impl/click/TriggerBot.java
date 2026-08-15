@@ -13,7 +13,6 @@ import ac.grim.grimac.utils.math.GrimMath;
 import ac.grim.grimac.utils.nmsutil.ReachUtils;
 import ac.grim.grimac.utils.nmsutil.WorldRayTrace;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
-import com.github.retrooper.packetevents.protocol.attribute.Attributes;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.protocol.player.GameMode;
@@ -26,8 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
-
-import static com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying.isFlying;
 
 @CheckData(name = "TriggerBot", configName = "TriggerBot", alternativeName = "Autoclicker",
         stableKey = "grim.click.triggerbot", experimental = false, setback = -1,
@@ -90,12 +87,12 @@ public final class TriggerBot extends Check implements PacketReceiveListener {
             return;
         }
 
-        if (!isSamplePacket(packetType)) {
+        if (!isTickPacket(packetType)) {
             return;
         }
 
         Target target = findTarget();
-        handleCompletion(state.sample(target == null ? null : target.id, now), now);
+        handleCompletion(state.sample(target == null ? null : new TargetRef(target.id, target.entity), now), now);
     }
 
     private void observeLifecycle() {
@@ -126,14 +123,10 @@ public final class TriggerBot extends Check implements PacketReceiveListener {
     }
 
     private boolean hasInvalidCurrentTarget() {
-        Integer targetId = state.currentTargetId();
-        if (targetId == null) return false;
-        PacketEntity entity = player.compensatedEntities.entityMap.get(targetId.intValue());
-        return !isValidTarget(targetId.intValue(), entity);
-    }
-
-    private static boolean isSamplePacket(PacketTypeCommon packetType) {
-        return isFlying(packetType) || packetType == PacketType.Play.Client.CLIENT_TICK_END;
+        TargetRef target = state.currentTarget();
+        if (target == null) return false;
+        PacketEntity entity = player.compensatedEntities.entityMap.get(target.entityId());
+        return entity != target.identity() || !isValidTarget(target.entityId(), entity);
     }
 
     private static boolean isAttackPacket(PacketTypeCommon packetType) {
@@ -152,15 +145,13 @@ public final class TriggerBot extends Check implements PacketReceiveListener {
             entityId = packet.getEntityId();
         }
 
-        if (!isValidTarget(entityId)) return;
-        handleCompletion(state.attack(entityId, now), now);
+        PacketEntity entity = player.compensatedEntities.entityMap.get(entityId);
+        if (!isValidTarget(entityId, entity)) return;
+        handleCompletion(state.attack(new TargetRef(entityId, entity), now), now);
     }
 
     private Target findTarget() {
-        double range = player.compensatedEntities.self.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
-        if (player.canSkipTicks()) {
-            range += player.getMovementThreshold();
-        }
+        double range = ReachUtils.getInteractionRange(player);
 
         List<EyeRay> rays = new ArrayList<>();
         for (double eyeHeight : player.getPossibleEyeHeights()) {
@@ -177,7 +168,9 @@ public final class TriggerBot extends Check implements PacketReceiveListener {
             if (!isValidTarget(entityId, entity)) continue;
 
             SimpleCollisionBox box = entity.getPossibleCollisionBoxes();
-            if (ReachUtils.getMinReachToBox(player, box) > range + EPSILON) continue;
+            ReachUtils.ReachProfile profile = ReachUtils.applyReachModifiers(player, box, false, 0, 0, 0, false);
+            box = profile.targetBox();
+            if (ReachUtils.getMinReachToBox(player, box) > profile.maxReach() + EPSILON) continue;
 
             double nearest = Double.MAX_VALUE;
             for (EyeRay ray : rays) {
@@ -197,14 +190,10 @@ public final class TriggerBot extends Check implements PacketReceiveListener {
             if (nearest == Double.MAX_VALUE) continue;
             if (best == null || nearest < best.distance - EPSILON
                     || Math.abs(nearest - best.distance) <= EPSILON && entityId < best.id) {
-                best = new Target(entityId, nearest);
+                    best = new Target(entityId, entity, nearest);
             }
         }
         return best;
-    }
-
-    private boolean isValidTarget(int entityId) {
-        return isValidTarget(entityId, player.compensatedEntities.entityMap.get(entityId));
     }
 
     private boolean isValidTarget(int entityId, PacketEntity entity) {
@@ -236,7 +225,7 @@ public final class TriggerBot extends Check implements PacketReceiveListener {
         }
     }
 
-    private record Target(int id, double distance) {}
+    private record Target(int id, PacketEntity entity, double distance) {}
 
     private record EyeRay(Vector3d origin, Vector3d end, double blockDistance) {}
 }
