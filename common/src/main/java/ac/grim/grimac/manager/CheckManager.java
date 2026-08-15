@@ -5,8 +5,15 @@ import ac.grim.grimac.api.AbstractCheck;
 import ac.grim.grimac.checks.Check;
 import ac.grim.grimac.checks.impl.aim.AimDuplicateLook;
 import ac.grim.grimac.checks.impl.aim.AimModulo360;
+import ac.grim.grimac.checks.impl.aim.AimRotationAccuracy;
+import ac.grim.grimac.checks.impl.aim.AimRotationExact;
+import ac.grim.grimac.checks.impl.aim.AimRotationModuloReset;
+import ac.grim.grimac.checks.impl.aim.AimRotationSensitivity;
+import ac.grim.grimac.checks.impl.aim.AimRotationSnap;
+import ac.grim.grimac.checks.impl.aim.AimRotationStandardDeviation;
 import ac.grim.grimac.checks.impl.aim.AimStep;
 import ac.grim.grimac.checks.impl.aim.processor.AimProcessor;
+import ac.grim.grimac.checks.impl.aim.processor.AimRotationProcessor;
 import ac.grim.grimac.checks.impl.badpackets.*;
 import ac.grim.grimac.checks.impl.breaking.*;
 import ac.grim.grimac.checks.impl.chat.ChatA;
@@ -161,9 +168,16 @@ public class CheckManager {
                 .put(PredictionRunner.class, new PredictionRunner(player))
                 .put(CompensatedCooldown.class, new CompensatedCooldown(player))
                 .put(AimProcessor.class, new AimProcessor(player))
+                .put(AimRotationProcessor.class, new AimRotationProcessor(player))
                 .put(AimModulo360.class, new AimModulo360(player))
                 .put(AimDuplicateLook.class, new AimDuplicateLook(player))
                 .put(AimStep.class, new AimStep(player))
+                .put(AimRotationAccuracy.class, new AimRotationAccuracy(player))
+                .put(AimRotationExact.class, new AimRotationExact(player))
+                .put(AimRotationModuloReset.class, new AimRotationModuloReset(player))
+                .put(AimRotationSensitivity.class, new AimRotationSensitivity(player))
+                .put(AimRotationSnap.class, new AimRotationSnap(player))
+                .put(AimRotationStandardDeviation.class, new AimRotationStandardDeviation(player))
                 .put(VehiclePredictionRunner.class, new VehiclePredictionRunner(player))
 
                 .put(NegativeTimer.class, new NegativeTimer(player))
