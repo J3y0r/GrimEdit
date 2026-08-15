@@ -27,11 +27,7 @@ import static com.github.retrooper.packetevents.protocol.packettype.PacketType.P
 public final class AutoClickerA extends Check implements PacketReceiveListener {
     private static final Verbose V = Verbose.of("cps={uint}");
 
-    private static final int MIN_CPS = 8;
-    private static final int MAX_CPS = 40;
     private static final int DEFAULT_CPS = 20;
-    private static final long TICK_MILLIS = 50L;
-    private static final long BLOCK_MILLIS = 1000L;
 
     private final ClickWindow clickWindow = new ClickWindow(System.currentTimeMillis());
     private int maxCPS;
@@ -43,7 +39,7 @@ public final class AutoClickerA extends Check implements PacketReceiveListener {
 
     @Override
     public void onReload(final ConfigManager config) {
-        maxCPS = clampCps(config.getIntElse(getConfigName() + ".max-cps", DEFAULT_CPS));
+        maxCPS = AutoClickerASettings.clampCps(config.getIntElse(getConfigName() + ".max-cps", DEFAULT_CPS));
     }
 
     @Override
@@ -56,7 +52,7 @@ public final class AutoClickerA extends Check implements PacketReceiveListener {
                 clickWindow.recordAttack(now, isLegacyClient());
             }
 
-            if (isWithinBlockWindow(now, lastFlag) && shouldModifyPackets()) {
+            if (AutoClickerASettings.isWithinBlockWindow(now, lastFlag) && shouldModifyPackets()) {
                 event.setCancelled(true);
                 player.onPacketCancel();
             }
@@ -121,14 +117,6 @@ public final class AutoClickerA extends Check implements PacketReceiveListener {
         return null;
     }
 
-    static boolean isWithinBlockWindow(final long now, final long lastFlag) {
-        return now - lastFlag < BLOCK_MILLIS;
-    }
-
-    static int clampCps(final int cps) {
-        return GrimMath.clamp(cps, MIN_CPS, MAX_CPS);
-    }
-
     enum MovementType {
         FLYING,
         LOOK,
@@ -138,6 +126,7 @@ public final class AutoClickerA extends Check implements PacketReceiveListener {
 
     static final class ClickWindow {
         private static final int WINDOW_SIZE = 20;
+        private static final long TICK_MILLIS = 50L;
 
         private final List<Long> pendingAttacks = new ArrayList<>();
         private final int[] attackCounts = new int[WINDOW_SIZE];
@@ -232,5 +221,21 @@ public final class AutoClickerA extends Check implements PacketReceiveListener {
             attackCounts[attackArrayIndex] = 0;
             lastTickTimestamp = now;
         }
+    }
+}
+
+final class AutoClickerASettings {
+    private static final int MIN_CPS = 8;
+    private static final int MAX_CPS = 40;
+    private static final long BLOCK_MILLIS = 1000L;
+
+    private AutoClickerASettings() {}
+
+    static boolean isWithinBlockWindow(final long now, final long lastFlag) {
+        return now - lastFlag < BLOCK_MILLIS;
+    }
+
+    static int clampCps(final int cps) {
+        return GrimMath.clamp(cps, MIN_CPS, MAX_CPS);
     }
 }
