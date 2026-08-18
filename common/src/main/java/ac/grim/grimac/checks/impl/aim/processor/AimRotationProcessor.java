@@ -36,6 +36,9 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
     private long lastSwing;
     private long lastBlockPlace;
     private int rotationPackets;
+    private long rotationSequence;
+    private long attackSequence;
+    private AttackSnapshot lastAttackSnapshot;
     private int ticksSinceTeleport;
     private boolean hasPreviousTargetCenter;
     private double previousTargetX;
@@ -87,6 +90,8 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
 
     @Override
     public void process(RotationUpdate rotationUpdate) {
+        rotationSequence++;
+
         if (isExempt()) {
             resetCombatState();
             return;
@@ -155,6 +160,14 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
         return lastAttackReach;
     }
 
+    public long getRotationSequence() {
+        return rotationSequence;
+    }
+
+    public AttackSnapshot getLastAttackSnapshot() {
+        return lastAttackSnapshot;
+    }
+
     public boolean hasRecentlySwitchedTarget(long millis) {
         return lastTargetSwitch != 0 && System.currentTimeMillis() - lastTargetSwitch <= millis;
     }
@@ -166,8 +179,9 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
             return;
         }
 
+        boolean targetSwitched = targetId != -1 && targetId != entityId;
         if (targetId != entityId) {
-            if (targetId != -1) {
+            if (targetSwitched) {
                 lastTargetSwitch = now;
             }
             hasPreviousTargetCenter = false;
@@ -178,6 +192,8 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
         targetId = entityId;
         lastAttack = now;
         lastAttackReach = ReachUtils.getMinReachToBox(player, entity.getPossibleCollisionBoxes());
+        lastAttackSnapshot = new AttackSnapshot(++attackSequence, entityId, targetSwitched,
+                rotationSequence, lastAttackReach);
     }
 
     private boolean isExempt() {
@@ -194,6 +210,7 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
         targetId = -1;
         lastAttack = 0;
         lastAttackReach = 0;
+        lastAttackSnapshot = null;
         hasPreviousTargetCenter = false;
         previousLookingAtTarget = false;
         hasPreviousLookingAtTarget = false;
@@ -272,6 +289,9 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
     public record TargetData(int entityId, float yawError, float closestYawError, float pitchError,
                              float perfectYaw, float closestPerfectYaw, double motionX, double motionZ,
                              boolean moving, boolean lookingAtTarget, boolean lookChanged) {}
+
+    public record AttackSnapshot(long id, int entityId, boolean targetSwitched,
+                                 long rotationSequence, double reach) {}
 
     private record TargetAngles(float yawError, float closestYawError, float pitchError,
                                 float perfectYaw, float closestPerfectYaw) {}

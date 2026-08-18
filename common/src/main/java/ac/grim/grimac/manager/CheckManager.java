@@ -6,6 +6,7 @@ import ac.grim.grimac.checks.Check;
 import ac.grim.grimac.checks.impl.aim.AimDuplicateLook;
 import ac.grim.grimac.checks.impl.aim.AimModulo360;
 import ac.grim.grimac.checks.impl.aim.AimRotationAccuracy;
+import ac.grim.grimac.checks.impl.aim.AimRotationCombat;
 import ac.grim.grimac.checks.impl.aim.AimRotationExact;
 import ac.grim.grimac.checks.impl.aim.AimRotationModuloReset;
 import ac.grim.grimac.checks.impl.aim.AimRotationSensitivity;
@@ -170,6 +171,7 @@ public class CheckManager {
                 .put(CompensatedCooldown.class, new CompensatedCooldown(player))
                 .put(AimProcessor.class, new AimProcessor(player))
                 .put(AimRotationProcessor.class, new AimRotationProcessor(player))
+                .put(AimRotationCombat.class, new AimRotationCombat(player))
                 .put(AimModulo360.class, new AimModulo360(player))
                 .put(AimDuplicateLook.class, new AimDuplicateLook(player))
                 .put(AimStep.class, new AimStep(player))
