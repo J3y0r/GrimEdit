@@ -8,13 +8,6 @@ import ac.grim.grimac.checks.type.RotationListener;
 import ac.grim.grimac.player.GrimPlayer;
 import ac.grim.grimac.utils.anticheat.update.RotationUpdate;
 
-/*
- * Portions adapted from Intave's RotationModuloResetHeuristic with written permission from Intave.
- * Copyright 2026 Intave. Modified for GrimAC on 2026-08-15.
- * Source: https://github.com/intave/intave/blob/master/src/main/java/de/jpx3/intave/check/combat/heuristics/combatpatterns/rotation/RotationModuloResetHeuristic.java
- * Licensed under the PolyForm Perimeter License 1.0.0; see LICENSE-INTAVE.
- * Required Notice: Copyright Intave (http://intave.ac)
- */
 @CheckData(name = "AimRotationModuloReset", stableKey = "grim.aim.rotation_modulo_reset",
         description = "Reset rotation before returning to an attacked target", experimental = true, setback = -1)
 public final class AimRotationModuloReset extends Check implements RotationListener {

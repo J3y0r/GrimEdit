@@ -8,15 +8,8 @@ import ac.grim.grimac.checks.type.RotationListener;
 import ac.grim.grimac.player.GrimPlayer;
 import ac.grim.grimac.utils.anticheat.update.RotationUpdate;
 
-/*
- * Portions adapted from Intave's RotationSensitivityHeuristic with written permission from Intave.
- * Copyright 2026 Intave. Modified for GrimAC on 2026-08-15.
- * Source: https://github.com/intave/intave/blob/master/src/main/java/de/jpx3/intave/check/combat/heuristics/combatpatterns/rotation/RotationSensitivityHeuristic.java
- * Licensed under the PolyForm Perimeter License 1.0.0; see LICENSE-INTAVE.
- * Required Notice: Copyright Intave (http://intave.ac)
- */
 @CheckData(name = "AimRotationSensitivity", stableKey = "grim.aim.rotation_sensitivity",
-        description = "Sent inconsistent sensitivity steps while attacking", experimental = true, setback = -1)
+        description = "Sent inconsistent sensitivity steps while attacking", setback = -1)
 public final class AimRotationSensitivity extends Check implements RotationListener {
     private static final Verbose V = Verbose.of("gcd={f64} difference={f64} balance={uint}");
 

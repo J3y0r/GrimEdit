@@ -13,6 +13,7 @@ import ac.grim.grimac.checks.impl.aim.AimRotationSensitivity;
 import ac.grim.grimac.checks.impl.aim.AimRotationSnap;
 import ac.grim.grimac.checks.impl.aim.AimRotationStandardDeviation;
 import ac.grim.grimac.checks.impl.aim.AimStep;
+import ac.grim.grimac.checks.impl.aim.ml.AimRnn;
 import ac.grim.grimac.checks.impl.aim.processor.AimProcessor;
 import ac.grim.grimac.checks.impl.aim.processor.AimRotationProcessor;
 import ac.grim.grimac.checks.impl.badpackets.*;
@@ -181,6 +182,7 @@ public class CheckManager {
                 .put(AimRotationSensitivity.class, new AimRotationSensitivity(player))
                 .put(AimRotationSnap.class, new AimRotationSnap(player))
                 .put(AimRotationStandardDeviation.class, new AimRotationStandardDeviation(player))
+                .put(AimRnn.class, new AimRnn(player))
                 .put(VehiclePredictionRunner.class, new VehiclePredictionRunner(player))
 
                 .put(NegativeTimer.class, new NegativeTimer(player))

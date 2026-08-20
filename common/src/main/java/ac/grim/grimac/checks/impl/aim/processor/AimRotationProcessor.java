@@ -20,6 +20,9 @@ import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 /*
  * Portions of the target-angle and visibility model are adapted from Intave's rotation heuristics
  * with written permission from Intave. Copyright 2026 Intave. Modified for GrimAC on 2026-08-15.
@@ -30,6 +33,7 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
     private static final long TARGET_TIMEOUT_MILLIS = 1_000;
     private static final double TARGET_MOVEMENT_THRESHOLD = 0.05;
     private static final double BLOCK_OCCLUSION_EPSILON = 1.0E-7;
+    private static final int MAX_COMBAT_ATTACK_SNAPSHOTS = 8;
 
     private int targetId = -1;
     private long lastAttack;
@@ -39,6 +43,7 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
     private long rotationSequence;
     private long attackSequence;
     private AttackSnapshot lastAttackSnapshot;
+    private final Deque<CombatAttackSnapshot> combatAttackSnapshots = new ArrayDeque<>();
     private int ticksSinceTeleport;
     private boolean hasPreviousTargetCenter;
     private double previousTargetX;
@@ -168,6 +173,10 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
         return lastAttackSnapshot;
     }
 
+    public CombatAttackSnapshot pollCombatAttackSnapshot() {
+        return combatAttackSnapshots.pollFirst();
+    }
+
     public boolean hasRecentlySwitchedTarget(long millis) {
         return lastTargetSwitch != 0 && System.currentTimeMillis() - lastTargetSwitch <= millis;
     }
@@ -191,9 +200,15 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
 
         targetId = entityId;
         lastAttack = now;
-        lastAttackReach = ReachUtils.getMinReachToBox(player, entity.getPossibleCollisionBoxes());
+        SimpleCollisionBox targetBox = entity.getPossibleCollisionBoxes();
+        lastAttackReach = ReachUtils.getMinReachToBox(player, targetBox);
         lastAttackSnapshot = new AttackSnapshot(++attackSequence, entityId, targetSwitched,
                 rotationSequence, lastAttackReach);
+        combatAttackSnapshots.addLast(new CombatAttackSnapshot(lastAttackSnapshot.id(), entityId, targetSwitched,
+                rotationSequence, lastAttackReach, targetBox, player.getPossibleEyeHeights()));
+        while (combatAttackSnapshots.size() > MAX_COMBAT_ATTACK_SNAPSHOTS) {
+            combatAttackSnapshots.removeFirst();
+        }
     }
 
     private boolean isExempt() {
@@ -211,6 +226,7 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
         lastAttack = 0;
         lastAttackReach = 0;
         lastAttackSnapshot = null;
+        combatAttackSnapshots.clear();
         hasPreviousTargetCenter = false;
         previousLookingAtTarget = false;
         hasPreviousLookingAtTarget = false;
@@ -292,6 +308,25 @@ public final class AimRotationProcessor extends Check implements PacketReceiveLi
 
     public record AttackSnapshot(long id, int entityId, boolean targetSwitched,
                                  long rotationSequence, double reach) {}
+
+    public record CombatAttackSnapshot(long id, int entityId, boolean targetSwitched,
+                                       long rotationSequence, double reach, SimpleCollisionBox targetBox,
+                                       double[] eyeHeights) {
+        public CombatAttackSnapshot {
+            targetBox = targetBox.copy();
+            eyeHeights = eyeHeights.clone();
+        }
+
+        @Override
+        public SimpleCollisionBox targetBox() {
+            return targetBox.copy();
+        }
+
+        @Override
+        public double[] eyeHeights() {
+            return eyeHeights.clone();
+        }
+    }
 
     private record TargetAngles(float yawError, float closestYawError, float pitchError,
                                 float perfectYaw, float closestPerfectYaw) {}

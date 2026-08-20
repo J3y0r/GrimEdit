@@ -7,6 +7,7 @@ import ac.grim.grimac.manager.init.load.PacketEventsInit;
 import ac.grim.grimac.manager.init.start.*;
 import ac.grim.grimac.manager.init.stop.StoppableInitable;
 import ac.grim.grimac.manager.init.stop.TerminatePacketEvents;
+import ac.grim.grimac.ml.RnnService;
 import ac.grim.grimac.utils.anticheat.LogUtil;
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.google.common.collect.ImmutableList;
@@ -45,6 +46,7 @@ public class InitManager {
 
         initializersOnStart = ImmutableList.<StartableInitable>builder()
                 .add(GrimAPI.INSTANCE.getExternalAPI())
+                .add(RnnService.INSTANCE)
                 .add(new PacketManager())
                 .add(new ViaBackwardsManager())
                 .add(new TickRunner())
@@ -62,6 +64,7 @@ public class InitManager {
                 .build();
 
         initializersOnStop = ImmutableList.<StoppableInitable>builder()
+                .add(RnnService.INSTANCE)
                 .add(new TerminatePacketEvents())
                 .add(GrimAPI.INSTANCE.getDataStoreLifecycle())
                 .addAll(extraStoppableInitables)

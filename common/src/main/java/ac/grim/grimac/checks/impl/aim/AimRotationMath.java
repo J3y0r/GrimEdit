@@ -4,12 +4,6 @@ import ac.grim.grimac.utils.math.Location;
 
 import java.util.Collection;
 
-/*
- * Portions adapted from Intave's rotation heuristics with written permission from Intave.
- * Copyright 2026 Intave. Modified for GrimAC on 2026-08-15.
- * Licensed under the PolyForm Perimeter License 1.0.0; see LICENSE-INTAVE.
- * Required Notice: Copyright Intave (http://intave.ac)
- */
 public final class AimRotationMath {
     private AimRotationMath() {}
 

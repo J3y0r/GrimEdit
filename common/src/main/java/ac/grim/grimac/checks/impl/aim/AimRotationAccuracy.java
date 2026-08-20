@@ -11,15 +11,8 @@ import ac.grim.grimac.utils.anticheat.update.RotationUpdate;
 import java.util.ArrayList;
 import java.util.List;
 
-/*
- * Portions adapted from Intave's RotationAccuracyYawHeuristic with written permission from Intave.
- * Copyright 2026 Intave. Modified for GrimAC on 2026-08-15.
- * Source: https://github.com/intave/intave/blob/master/src/main/java/de/jpx3/intave/check/combat/heuristics/combatpatterns/rotation/RotationAccuracyYawHeuristic.java
- * Licensed under the PolyForm Perimeter License 1.0.0; see LICENSE-INTAVE.
- * Required Notice: Copyright Intave (http://intave.ac)
- */
 @CheckData(name = "AimRotationAccuracy", stableKey = "grim.aim.rotation_accuracy",
-        description = "Maintained unusually precise aim at a moving target", experimental = true, setback = -1)
+        description = "Maintained unusually precise aim at a moving target", setback = -1)
 public final class AimRotationAccuracy extends Check implements RotationListener {
     private static final Verbose V = Verbose.of("yawError={f32} yawDelta={f32} balance={f64}");
 

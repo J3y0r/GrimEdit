@@ -3,6 +3,8 @@ package ac.grim.grimac.utils.anticheat;
 import ac.grim.grimac.GrimAPI;
 import ac.grim.grimac.api.event.events.GrimJoinEvent;
 import ac.grim.grimac.api.event.events.GrimQuitEvent;
+import ac.grim.grimac.ml.RnnRecordingMode;
+import ac.grim.grimac.ml.RnnService;
 import ac.grim.grimac.player.GrimPlayer;
 import ac.grim.grimac.platform.api.player.PlatformPlayer;
 import ac.grim.grimac.platform.api.player.PlatformPlayerCache;
@@ -110,6 +112,9 @@ public class PlayerDataManager {
         clearExemptions(user);
 
         UUID uuid = user.getProfile().getUUID();
+        if (uuid != null) {
+            RnnService.INSTANCE.setRecordingMode(uuid, RnnRecordingMode.OFF);
+        }
 
         // All cleanup paths should call onDisconnect; routing the session-close + toggle
         // eviction here means a stuck PE event (or a JVM-level channel

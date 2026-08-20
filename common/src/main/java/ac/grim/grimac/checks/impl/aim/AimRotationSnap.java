@@ -8,15 +8,8 @@ import ac.grim.grimac.checks.type.RotationListener;
 import ac.grim.grimac.player.GrimPlayer;
 import ac.grim.grimac.utils.anticheat.update.RotationUpdate;
 
-/*
- * Portions adapted from Intave's RotationSnapHeuristic with written permission from Intave.
- * Copyright 2026 Intave. Modified for GrimAC on 2026-08-15.
- * Source: https://github.com/intave/intave/blob/master/src/main/java/de/jpx3/intave/check/combat/heuristics/combatpatterns/rotation/RotationSnapHeuristic.java
- * Licensed under the PolyForm Perimeter License 1.0.0; see LICENSE-INTAVE.
- * Required Notice: Copyright Intave (http://intave.ac)
- */
 @CheckData(name = "AimRotationSnap", stableKey = "grim.aim.rotation_snap",
-        description = "Snapped rotation around combat actions", experimental = true, setback = -1)
+        description = "Snapped rotation around combat actions", setback = -1)
 public final class AimRotationSnap extends Check implements RotationListener {
     private static final Verbose V = Verbose.of("previous={f32} snap={f32} current={f32} confidence={f64}");
 
